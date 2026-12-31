@@ -8,11 +8,17 @@
 </head>
 <body>
   <div class="game-root">
-    <!-- Barra Superior de Progresso -->
+    <!-- Barra Superior de Progresso e Fase -->
     <header class="hud">
       <div class="hud-step">
-        <span id="step-badge" class="step-badge">Etapa 1 de 5</span>
-        <h1 id="step-title" class="step-title">Proteja o rodapé com fita crepe</h1>
+        <button id="btn-phase-picker" class="phase-badge" type="button" aria-label="Escolher fase">
+          <span id="phase-label">Fase 1/4</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <span id="step-badge" class="step-badge">Etapa 1/7</span>
+        <h1 id="step-title" class="step-title">Proteja o rodapé e os obstáculos</h1>
       </div>
 
       <div class="hud-progress-wrap" aria-label="Progresso da etapa">
@@ -23,7 +29,7 @@
       </div>
     </header>
 
-    <!-- Paleta de Cores (aparece apenas na etapa de pintura) -->
+    <!-- Paleta de Cores (aparece na 1ª demão) -->
     <div id="color-picker" class="color-picker hidden" role="group" aria-label="Escolher cor da tinta">
       <button type="button" class="color-dot is-active" data-color="#2563EB" style="background:#2563EB;" aria-label="Azul"></button>
       <button type="button" class="color-dot" data-color="#10B981" style="background:#10B981;" aria-label="Verde"></button>
@@ -36,14 +42,19 @@
     <main id="wall-stage" class="wall-stage">
       <div id="wall-surface" class="wall-surface">
         <!-- Camadas de Canvas -->
-        <canvas id="canvas-paint" class="wall-canvas"></canvas>
+        <canvas id="canvas-primer" class="wall-canvas"></canvas>
+        <canvas id="canvas-coat1" class="wall-canvas"></canvas>
+        <canvas id="canvas-coat2" class="wall-canvas"></canvas>
         <canvas id="canvas-grime" class="wall-canvas"></canvas>
         <canvas id="canvas-fx" class="wall-canvas"></canvas>
 
         <!-- Rachaduras interativas (Etapa 2) -->
         <div id="cracks-layer" class="cracks-layer"></div>
 
-        <!-- Rodapé e Fita Crepe (Etapas 1 e 5) -->
+        <!-- Obstáculos dinâmicos da fase (Janelas, Portas, Tomadas, Quadros) -->
+        <div id="obstacles-layer" class="obstacles-layer"></div>
+
+        <!-- Rodapé e Fita Crepe (Etapas 1 e 7) -->
         <div id="baseboard" class="baseboard">
           <div id="tape-guide" class="tape-guide">
             <div id="tape-strip" class="tape-strip"></div>
@@ -53,20 +64,27 @@
         <!-- Lona protetora no chão -->
         <div id="dropcloth" class="dropcloth"></div>
 
+        <!-- Selo de reforço durante o respiro de 600ms -->
+        <div id="step-check-toast" class="step-check-toast hidden" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+
         <!-- Cursor visual da ferramenta ativa -->
         <div id="tool-cursor" class="tool-cursor hidden" aria-hidden="true"></div>
       </div>
     </main>
 
-    <!-- Barra de Ferramentas (Ordem didática) -->
+    <!-- Barra de Ferramentas (7 etapas didáticas) -->
     <footer class="toolbar" role="toolbar" aria-label="Ferramentas do pintor">
-      <button type="button" class="tool-btn is-active" data-tool="tape-on">
+      <button type="button" class="tool-btn is-active" data-tool="protect">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="8"></circle>
           <circle cx="12" cy="12" r="3"></circle>
           <path d="M12 20h9"></path>
         </svg>
-        <span>Fita Crepe</span>
+        <span>Proteger</span>
       </button>
 
       <button type="button" class="tool-btn" data-tool="putty">
@@ -74,7 +92,7 @@
           <path d="M4 13l5-9h6l5 9H4z"></path>
           <path d="M10 13v7a2 2 0 0 0 4 0v-7"></path>
         </svg>
-        <span>Massa</span>
+        <span>Rachaduras</span>
       </button>
 
       <button type="button" class="tool-btn" data-tool="sand">
@@ -83,18 +101,36 @@
           <path d="M7 8V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"></path>
           <line x1="7" y1="13" x2="17" y2="13"></line>
         </svg>
-        <span>Lixa</span>
+        <span>Lixar</span>
       </button>
 
-      <button type="button" class="tool-btn" data-tool="roller">
+      <button type="button" class="tool-btn" data-tool="primer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 6h16v6H4z"></path>
+          <path d="M12 12v8"></path>
+          <path d="M8 20h8"></path>
+        </svg>
+        <span>Base Branca</span>
+      </button>
+
+      <button type="button" class="tool-btn" data-tool="coat1">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="4" width="14" height="6" rx="2"></rect>
           <path d="M17 7h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-7v7"></path>
         </svg>
-        <span>Rolo</span>
+        <span>1ª Demão</span>
       </button>
 
-      <button type="button" class="tool-btn" data-tool="tape-off">
+      <button type="button" class="tool-btn" data-tool="coat2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="14" height="6" rx="2"></rect>
+          <path d="M17 7h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-7v7"></path>
+          <line x1="6" y1="7" x2="14" y2="7"></line>
+        </svg>
+        <span>2ª Demão</span>
+      </button>
+
+      <button type="button" class="tool-btn" data-tool="unprotect">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M5 12h14"></path>
           <path d="M13 6l6 6-6 6"></path>
@@ -106,25 +142,49 @@
     <!-- Aviso rápido interno -->
     <div id="feedback-pill" class="feedback-pill hidden" role="status" aria-live="polite"></div>
 
-    <!-- Tela de Conclusão -->
-    <div id="finish-overlay" class="finish-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="finish-title">
-      <div class="finish-card">
+    <!-- Modal de Seleção de Fases (fecha ao clicar fora ou no botão cancelar) -->
+    <div id="phase-modal" class="modal-overlay hidden" data-close-outside="true" role="dialog" aria-modal="true" aria-labelledby="phase-modal-title">
+      <div class="modal-card">
+        <h2 id="phase-modal-title" class="modal-title">Escolher Fase</h2>
+        <div id="phase-list" class="phase-list"></div>
+        <div class="modal-actions">
+          <button id="btn-phase-cancel" type="button" class="action-btn btn-secondary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+            <span>Cancelar</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tela de Conclusão da Fase / Jogo -->
+    <div id="finish-overlay" class="modal-overlay hidden" data-close-outside="false" role="dialog" aria-modal="true" aria-labelledby="finish-title">
+      <div class="modal-card finish-card">
         <div class="finish-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="20 6 9 17 4 12"></polyline>
           </svg>
         </div>
-        <h2 id="finish-title" class="finish-title">Parede Renovada!</h2>
-        <p class="finish-text">Todas as etapas da pintura foram concluídas na ordem certa.</p>
+        <h2 id="finish-title" class="finish-title">Fase Concluída!</h2>
+        <p id="finish-text" class="finish-text">A parede ficou perfeita e uniforme.</p>
         <div class="finish-actions">
           <button id="btn-replay" type="button" class="action-btn btn-secondary">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="23 4 23 10 17 10"></polyline>
               <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
             </svg>
-            <span>Pintar de novo</span>
+            <span>Repetir</span>
           </button>
-          <button id="btn-menu" type="button" class="action-btn btn-primary">
+          <button id="btn-next-phase" type="button" class="action-btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+            <span>Próxima Fase</span>
+          </button>
+          <button id="btn-menu" type="button" class="action-btn btn-primary hidden">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="7" height="7" rx="1"></rect>
               <rect x="14" y="3" width="7" height="7" rx="1"></rect>
