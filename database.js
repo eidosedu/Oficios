@@ -3,11 +3,11 @@ window.GAMES_DB = [
     id: 'pintor',
     titulo: 'Pintor',
     categoria: 'Construção',
-    descricao: 'Proteger, lixar, corrigir e pintar a parede.',
+    descricao: '4 fases: proteger obstáculos, corrigir, lixar, passar base branca e duas demãos.',
     pasta: './jogos/pintor/index.html',
     thumb: './jogos/pintor/thumb.webp',
     cor: '#2563EB',
-    etapas: 5,
+    etapas: 7,
     ativo: true
   },
   {
