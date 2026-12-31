@@ -14,7 +14,7 @@ window.GAMES_DB = [
     id: 'encanador',
     titulo: 'Encanador',
     categoria: 'Construção',
-    descricao: 'Fechar o registro, trocar o cano rachado e testar o vazamento.',
+    descricao: '4 fases: fechar registro, serrar, vedar, escolher o cano certo e testar.',
     pasta: './jogos/encanador/index.html',
     thumb: './jogos/encanador/thumb.webp',
     cor: '#0284C7',
