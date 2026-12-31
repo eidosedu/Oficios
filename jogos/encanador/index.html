@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Encanador</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="game-root">
+    <!-- Barra Superior de Progresso -->
+    <header class="hud">
+      <div class="hud-step">
+        <span id="step-badge" class="step-badge">Etapa 1 de 5</span>
+        <h1 id="step-title" class="step-title">Gire o registro vermelho para fechar a água</h1>
+      </div>
+
+      <div class="hud-progress-wrap" aria-label="Progresso da etapa">
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <span id="progress-text" class="progress-text">0%</span>
+      </div>
+    </header>
+
+    <!-- Palco Hidráulico -->
+    <main class="stage-wrap">
+      <div id="pipe-stage" class="pipe-stage">
+        <!-- Efeitos de água e serragem -->
+        <canvas id="canvas-fx" class="fx-canvas"></canvas>
+
+        <!-- Registro de Água (Esquerda) -->
+        <div class="valve-station">
+          <div class="valve-pipe-h"></div>
+          <div id="valve-wheel" class="valve-wheel is-pulsing" role="button" aria-label="Registro de água">
+            <svg viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="48" fill="none" stroke="#DC2626" stroke-width="14"></circle>
+              <line x1="60" y1="12" x2="60" y2="108" stroke="#DC2626" stroke-width="11" stroke-linecap="round"></line>
+              <line x1="12" y1="60" x2="108" y2="60" stroke="#DC2626" stroke-width="11" stroke-linecap="round"></line>
+              <circle cx="60" cy="60" r="16" fill="#991B1B" stroke="#FCA5A5" stroke-width="3"></circle>
+            </svg>
+          </div>
+          <span id="valve-status" class="valve-status is-open">ÁGUA ABERTA</span>
+        </div>
+
+        <!-- Linha de Encanamento Principal -->
+        <div class="pipe-line">
+          <!-- Cano Esquerdo Fixo -->
+          <div class="pipe-segment pipe-left">
+            <div class="pipe-water-flow"></div>
+            <div id="thread-left" class="pipe-thread thread-left">
+              <div id="tape-left" class="teflon-wrap"></div>
+            </div>
+          </div>
+
+          <!-- Zona Central (Cano Rachado -> Vão -> Cano Novo) -->
+          <div id="pipe-center-zone" class="pipe-center-zone">
+            <!-- Cano Rachado (Etapas 1 e 2) -->
+            <div id="broken-pipe" class="broken-pipe">
+              <svg viewBox="0 0 220 90" preserveAspectRatio="none">
+                <rect x="0" y="15" width="220" height="60" rx="4" fill="#38BDF8" stroke="#0369A1" stroke-width="4"></rect>
+                <rect x="0" y="23" width="220" height="12" fill="rgba(255,255,255,0.28)"></rect>
+                <!-- Rachadura -->
+                <path d="M98 15 L112 38 L100 56 L118 75" fill="none" stroke="#0F172A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path>
+                <path d="M112 38 L130 32" fill="none" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round"></path>
+              </svg>
+              <div id="saw-guide" class="saw-guide hidden"></div>
+            </div>
+
+            <!-- Guia de encaixe do cano novo (Etapa 4) -->
+            <div id="pipe-slot" class="pipe-slot hidden">
+              <span>Encaixe aqui</span>
+            </div>
+
+            <!-- Cano Novo Encaixado (Etapa 4 em diante) -->
+            <div id="fixed-pipe" class="fixed-pipe hidden">
+              <div class="pipe-collar collar-l"></div>
+              <div class="pipe-water-flow"></div>
+              <div class="pipe-collar collar-r"></div>
+            </div>
+          </div>
+
+          <!-- Cano Direito Fixo -->
+          <div class="pipe-segment pipe-right">
+            <div class="pipe-water-flow"></div>
+            <div id="thread-right" class="pipe-thread thread-right">
+              <div id="tape-right" class="teflon-wrap"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Balde embaixo do vazamento -->
+        <div class="bucket-wrap" aria-hidden="true">
+          <svg viewBox="0 0 120 100">
+            <path d="M18 22 L102 22 L90 92 L30 92 Z" fill="#F59E0B" stroke="#B45309" stroke-width="4" stroke-linejoin="round"></path>
+            <ellipse cx="60" cy="22" rx="42" ry="9" fill="#38BDF8" stroke="#B45309" stroke-width="4"></ellipse>
+          </svg>
+        </div>
+
+        <!-- Peça Nova para Arrastar (Etapa 4) -->
+        <div id="new-pipe-tray" class="new-pipe-tray hidden">
+          <div id="draggable-pipe" class="draggable-pipe" role="button" aria-label="Cano novo">
+            <div class="pipe-collar collar-l"></div>
+            <div class="pipe-shine"></div>
+            <div class="pipe-collar collar-r"></div>
+          </div>
+          <span class="tray-hint">Arraste o cano novo para o espaço vazio</span>
+        </div>
+
+        <!-- Cursor visual -->
+        <div id="tool-cursor" class="tool-cursor hidden" aria-hidden="true"></div>
+      </div>
+    </main>
+
+    <!-- Barra de Ferramentas -->
+    <footer class="toolbar" role="toolbar" aria-label="Ferramentas do encanador">
+      <button type="button" class="tool-btn is-active" data-tool="valve-close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <line x1="12" y1="3" x2="12" y2="21"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+        </svg>
+        <span>Fechar Registro</span>
+      </button>
+
+      <button type="button" class="tool-btn" data-tool="saw">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 17l13-13 5 5-13 13-5-5z"></path>
+          <path d="M7 13l4 4"></path>
+        </svg>
+        <span>Serrar Cano</span>
+      </button>
+
+      <button type="button" class="tool-btn" data-tool="tape">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8"></circle>
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M12 20h8"></path>
+        </svg>
+        <span>Veda-Rosca</span>
+      </button>
+
+      <button type="button" class="tool-btn" data-tool="pipe-new">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="8" width="20" height="8" rx="2"></rect>
+          <line x1="6" y1="6" x2="6" y2="18"></line>
+          <line x1="18" y1="6" x2="18" y2="18"></line>
+        </svg>
+        <span>Cano Novo</span>
+      </button>
+
+      <button type="button" class="tool-btn" data-tool="valve-open">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+        </svg>
+        <span>Abrir e Testar</span>
+      </button>
+    </footer>
+
+    <!-- Aviso rápido interno -->
+    <div id="feedback-pill" class="feedback-pill hidden" role="status" aria-live="polite"></div>
+
+    <!-- Tela de Conclusão -->
+    <div id="finish-overlay" class="finish-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="finish-title">
+      <div class="finish-card">
+        <div class="finish-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <h2 id="finish-title" class="finish-title">Vazamento Resolvido!</h2>
+        <p class="finish-text">A água voltou a correr sem pingar nenhuma gota.</p>
+        <div class="finish-actions">
+          <button id="btn-replay" type="button" class="action-btn btn-secondary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            <span>Consertar de novo</span>
+          </button>
+          <button id="btn-menu" type="button" class="action-btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+            <span>Outras profissões</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./game.js"></script>
+</body>
+</html>

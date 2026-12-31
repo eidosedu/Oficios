@@ -1,0 +1,621 @@
+:root {
+  --bg: #E2E8F0;
+  --surface: #FFFFFF;
+  --ink: #0F172A;
+  --ink-soft: #475569;
+  --border: #CBD5E1;
+  --primary: #0284C7;
+  --success: #10B981;
+  --danger: #DC2626;
+  --pipe: #38BDF8;
+  --pipe-dark: #0369A1;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  touch-action: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.game-root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+/* HUD Superior */
+.hud {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.hud-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.step-badge {
+  background: var(--ink);
+  color: #FFFFFF;
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 5px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.step-title {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.progress-track {
+  width: 160px;
+  height: 14px;
+  background: #E2E8F0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  width: 0%;
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+  transition: width 0.12s ease;
+}
+
+.progress-text {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  min-width: 38px;
+  text-align: right;
+}
+
+/* Palco Hidráulico (Azulejos) */
+.stage-wrap {
+  flex: 1;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.pipe-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 1120px;
+  border-radius: 18px;
+  border: 3px solid #CBD5E1;
+  overflow: hidden;
+  background-color: #F8FAFC;
+  background-image:
+    linear-gradient(to right, #E2E8F0 2px, transparent 2px),
+    linear-gradient(to bottom, #E2E8F0 2px, transparent 2px);
+  background-size: 64px 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 15;
+}
+
+/* Registro de Água */
+.valve-station {
+  position: absolute;
+  left: 6%;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.valve-wheel {
+  width: 122px;
+  height: 122px;
+  cursor: grab;
+  touch-action: none;
+  transition: filter 0.15s ease;
+}
+
+.valve-wheel:active {
+  cursor: grabbing;
+}
+
+.valve-wheel.is-pulsing {
+  animation: pulse-ring 1.3s ease-in-out infinite;
+}
+
+@keyframes pulse-ring {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+
+.valve-status {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #FFFFFF;
+  background: var(--primary);
+}
+
+.valve-status.is-closed {
+  background: var(--danger);
+}
+
+/* Linha de Encanamento */
+.pipe-line {
+  position: relative;
+  width: 100%;
+  height: 90px;
+  display: flex;
+  align-items: center;
+  z-index: 5;
+}
+
+.pipe-segment {
+  position: relative;
+  height: 58px;
+  background: linear-gradient(to bottom, #7DD3FC 0%, var(--pipe) 35%, #0284C7 100%);
+  border-top: 4px solid var(--pipe-dark);
+  border-bottom: 4px solid var(--pipe-dark);
+  flex: 1;
+}
+
+.pipe-water-flow {
+  position: absolute;
+  inset: 14px 0;
+  opacity: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.55) 0 18px,
+    transparent 18px 40px
+  );
+  transition: opacity 0.25s ease;
+}
+
+.pipe-stage.is-flowing .pipe-water-flow {
+  opacity: 1;
+  animation: flow-move 0.65s linear infinite;
+}
+
+@keyframes flow-move {
+  from { background-position: 0 0; }
+  to { background-position: 40px 0; }
+}
+
+/* Roscas e Veda-Rosca */
+.pipe-thread {
+  position: absolute;
+  top: -2px;
+  width: 34px;
+  height: 54px;
+  background: repeating-linear-gradient(
+    90deg,
+    #94A3B8 0 5px,
+    #64748B 5px 8px
+  );
+  border: 2px solid #475569;
+  z-index: 6;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.thread-left {
+  right: -12px;
+}
+
+.thread-right {
+  left: -12px;
+}
+
+.pipe-thread.is-highlight {
+  box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.75);
+}
+
+.teflon-wrap {
+  width: 100%;
+  height: 0%;
+  background: repeating-linear-gradient(
+    180deg,
+    #FFFFFF 0 6px,
+    #E2E8F0 6px 9px
+  );
+  transition: height 0.1s ease;
+}
+
+/* Zona Central */
+.pipe-center-zone {
+  position: relative;
+  width: 240px;
+  height: 90px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.broken-pipe {
+  position: relative;
+  width: 100%;
+  height: 90px;
+  transition: transform 0.35s ease, opacity 0.35s ease;
+}
+
+.broken-pipe svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.broken-pipe.is-removed {
+  transform: translateY(120px) rotate(12deg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.saw-guide {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 50%;
+  width: 10px;
+  transform: translateX(-50%);
+  border-left: 4px dashed #F59E0B;
+  pointer-events: none;
+}
+
+/* Guia de encaixe do cano novo */
+.pipe-slot {
+  width: 224px;
+  height: 64px;
+  border: 3px dashed var(--primary);
+  border-radius: 10px;
+  background: rgba(2, 132, 199, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+/* Cano Novo */
+.fixed-pipe,
+.draggable-pipe {
+  position: relative;
+  width: 236px;
+  height: 58px;
+  background: linear-gradient(to bottom, #7DD3FC 0%, var(--pipe) 35%, #0284C7 100%);
+  border-top: 4px solid var(--pipe-dark);
+  border-bottom: 4px solid var(--pipe-dark);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pipe-collar {
+  width: 22px;
+  height: 70px;
+  background: linear-gradient(to bottom, #FDE68A, #D97706);
+  border: 3px solid #92400E;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.pipe-shine {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 8px;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+}
+
+/* Bandeja da peça nova (Etapa 4) */
+.new-pipe-tray {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 18px;
+  padding: 14px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.draggable-pipe {
+  cursor: grab;
+  touch-action: none;
+}
+
+.draggable-pipe.is-dragging {
+  position: fixed;
+  z-index: 40;
+  cursor: grabbing;
+  pointer-events: none;
+}
+
+.tray-hint {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+/* Balde */
+.bucket-wrap {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 112px;
+  height: 92px;
+  z-index: 4;
+}
+
+.bucket-wrap svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Cursor */
+.tool-cursor {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: rgba(255, 255, 255, 0.72);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 22;
+}
+
+/* Barra de Ferramentas */
+.toolbar {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+.tool-btn {
+  min-width: 118px;
+  height: 60px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tool-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.tool-btn.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.tool-btn.is-done {
+  background: #ECFDF5;
+  border-color: var(--success);
+  color: #047857;
+}
+
+/* Feedback Pill */
+.feedback-pill {
+  position: absolute;
+  bottom: 94px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  background: var(--ink);
+  color: #FFFFFF;
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  text-align: center;
+  max-width: 90%;
+}
+
+/* Overlay Final */
+.finish-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: rgba(15, 23, 42, 0.58);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.finish-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--surface);
+  border-radius: 22px;
+  padding: 28px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.finish-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--success);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.finish-icon svg {
+  width: 34px;
+  height: 34px;
+}
+
+.finish-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.finish-text {
+  font-size: 1rem;
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
+.finish-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.action-btn {
+  flex: 1;
+  height: 50px;
+  border-radius: 12px;
+  border: none;
+  font-size: 0.95rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.action-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+.btn-secondary {
+  background: #E2E8F0;
+  color: var(--ink);
+}
+
+@media (max-width: 720px) {
+  .hud {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hud-progress-wrap {
+    width: 100%;
+  }
+
+  .progress-track {
+    flex: 1;
+  }
+
+  .valve-wheel {
+    width: 88px;
+    height: 88px;
+  }
+
+  .pipe-center-zone {
+    width: 170px;
+  }
+
+  .fixed-pipe,
+  .draggable-pipe {
+    width: 168px;
+  }
+
+  .tool-btn {
+    min-width: 88px;
+    font-size: 0.76rem;
+  }
+}
