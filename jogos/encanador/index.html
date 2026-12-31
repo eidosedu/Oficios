@@ -11,7 +11,13 @@
     <!-- Barra Superior de Progresso -->
     <header class="hud">
       <div class="hud-step">
-        <span id="step-badge" class="step-badge">Etapa 1 de 5</span>
+        <button id="btn-phase-picker" class="phase-badge" type="button" aria-label="Escolher fase">
+          <span id="phase-label">Fase 1/4</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <span id="step-badge" class="step-badge">Etapa 1/5</span>
         <h1 id="step-title" class="step-title">Gire o registro vermelho para fechar a água</h1>
       </div>
 
@@ -97,14 +103,17 @@
           </svg>
         </div>
 
-        <!-- Peça Nova para Arrastar (Etapa 4) -->
+        <!-- Peças na Bandeja (Etapa 4 — 1 a 3 opções conforme a fase) -->
         <div id="new-pipe-tray" class="new-pipe-tray hidden">
-          <div id="draggable-pipe" class="draggable-pipe" role="button" aria-label="Cano novo">
-            <div class="pipe-collar collar-l"></div>
-            <div class="pipe-shine"></div>
-            <div class="pipe-collar collar-r"></div>
-          </div>
-          <span class="tray-hint">Arraste o cano novo para o espaço vazio</span>
+          <div id="tray-pipes" class="tray-pipes"></div>
+          <span class="tray-hint">Escolha o cano certo e arraste para o espaço vazio</span>
+        </div>
+
+        <!-- Selo de check no respiro de 600ms -->
+        <div id="step-check-toast" class="step-check-toast hidden" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
         </div>
 
         <!-- Cursor visual -->
@@ -160,6 +169,23 @@
     <!-- Aviso rápido interno -->
     <div id="feedback-pill" class="feedback-pill hidden" role="status" aria-live="polite"></div>
 
+    <!-- Modal de Seleção de Fases -->
+    <div id="phase-modal" class="finish-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="phase-modal-title">
+      <div class="finish-card phase-modal-card">
+        <h2 id="phase-modal-title" class="finish-title">Escolher Fase</h2>
+        <div id="phase-list" class="phase-list"></div>
+        <div class="finish-actions">
+          <button id="btn-phase-cancel" type="button" class="action-btn btn-secondary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+            <span>Cancelar</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Tela de Conclusão -->
     <div id="finish-overlay" class="finish-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="finish-title">
       <div class="finish-card">
@@ -168,17 +194,24 @@
             <polyline points="20 6 9 17 4 12"></polyline>
           </svg>
         </div>
-        <h2 id="finish-title" class="finish-title">Vazamento Resolvido!</h2>
-        <p class="finish-text">A água voltou a correr sem pingar nenhuma gota.</p>
+        <h2 id="finish-title" class="finish-title">Fase Concluída!</h2>
+        <p id="finish-text" class="finish-text">A água voltou a correr sem pingar nenhuma gota.</p>
         <div class="finish-actions">
           <button id="btn-replay" type="button" class="action-btn btn-secondary">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="23 4 23 10 17 10"></polyline>
               <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
             </svg>
-            <span>Consertar de novo</span>
+            <span>Repetir</span>
           </button>
-          <button id="btn-menu" type="button" class="action-btn btn-primary">
+          <button id="btn-next-phase" type="button" class="action-btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+            <span>Próxima Fase</span>
+          </button>
+          <button id="btn-menu" type="button" class="action-btn btn-primary hidden">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="7" height="7" rx="1"></rect>
               <rect x="14" y="3" width="7" height="7" rx="1"></rect>

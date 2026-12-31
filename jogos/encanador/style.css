@@ -619,3 +619,129 @@ body {
     font-size: 0.76rem;
   }
 }
+
+/* Seletor de Fases e Barra Concluída */
+.phase-badge {
+  background: #E0F2FE;
+  color: var(--primary);
+  border: 2px solid #BAE6FD;
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.phase-badge svg {
+  width: 15px;
+  height: 15px;
+}
+
+.progress-fill.is-complete {
+  background: var(--success);
+}
+
+/* Registro do lado direito nas fases 2 e 4 */
+.pipe-stage.valve-right .valve-station {
+  left: auto;
+  right: 6%;
+}
+
+/* Bandeja com múltiplas opções de cano */
+.tray-pipes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.draggable-pipe.size-short {
+  width: 130px;
+  background: linear-gradient(to bottom, #94A3B8 0%, #64748B 40%, #475569 100%);
+  border-color: #334155;
+}
+
+.draggable-pipe.size-thick {
+  width: 236px;
+  height: 76px;
+  background: linear-gradient(to bottom, #FCA5A5 0%, #EF4444 40%, #B91C1C 100%);
+  border-color: #7F1D1D;
+}
+
+.draggable-pipe.size-thick .pipe-collar {
+  height: 86px;
+}
+
+/* Selo de check (respiro de 600ms) */
+.step-check-toast {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 35;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--success);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12px 30px rgba(16, 185, 129, 0.35);
+  animation: check-pop 0.35s ease;
+}
+
+.step-check-toast svg {
+  width: 44px;
+  height: 44px;
+}
+
+@keyframes check-pop {
+  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0; }
+  60% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+/* Lista de Fases no Modal */
+.phase-modal-card {
+  align-items: stretch;
+  text-align: left;
+}
+
+.phase-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.phase-option {
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: #F8FAFC;
+  color: var(--ink);
+  font-size: 0.94rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.phase-option.is-current {
+  border-color: var(--primary);
+  background: #E0F2FE;
+  color: var(--primary);
+}
+
+.phase-option span:last-child {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}

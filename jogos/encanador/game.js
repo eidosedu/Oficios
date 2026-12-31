@@ -29,8 +29,60 @@
     }
   ];
 
+  const STEP_TRANSITION_MS = 600;
+
+  const PHASES = [
+    {
+      name: 'Pia da Cozinha',
+      valveSide: 'left',
+      valveTurns: 1,
+      sawRate: 0.14,
+      tapeRate: 5,
+      pipeOptions: [
+        { type: 'correct', cls: '' }
+      ]
+    },
+    {
+      name: 'Tanque da Escola',
+      valveSide: 'right',
+      valveTurns: 1.5,
+      sawRate: 0.10,
+      tapeRate: 3.8,
+      pipeOptions: [
+        { type: 'short', cls: 'size-short' },
+        { type: 'correct', cls: '' }
+      ]
+    },
+    {
+      name: 'Banheiro do Pátio',
+      valveSide: 'left',
+      valveTurns: 2,
+      sawRate: 0.08,
+      tapeRate: 3,
+      pipeOptions: [
+        { type: 'correct', cls: '' },
+        { type: 'thick', cls: 'size-thick' },
+        { type: 'short', cls: 'size-short' }
+      ]
+    },
+    {
+      name: 'Rede Principal',
+      valveSide: 'right',
+      valveTurns: 2.5,
+      sawRate: 0.065,
+      tapeRate: 2.4,
+      pipeOptions: [
+        { type: 'short', cls: 'size-short' },
+        { type: 'thick', cls: 'size-thick' },
+        { type: 'correct', cls: '' }
+      ]
+    }
+  ];
+
   const state = {
+    phaseIndex: 0,
     stepIndex: 0,
+    isTransitioning: false,
     isLeaking: true,
     valveAngle: 0,
     valveProgress: 0,
@@ -42,7 +94,7 @@
     tapeLeft: 0,
     tapeRight: 0,
     isTaping: false,
-    isDraggingPipe: false,
+    activeDragEl: null,
     particles: [],
     feedbackTimer: null,
     finished: false
@@ -66,11 +118,20 @@
     tapeLeft: document.getElementById('tape-left'),
     tapeRight: document.getElementById('tape-right'),
     newPipeTray: document.getElementById('new-pipe-tray'),
-    draggablePipe: document.getElementById('draggable-pipe'),
     toolCursor: document.getElementById('tool-cursor'),
     toolButtons: Array.from(document.querySelectorAll('.tool-btn')),
     feedbackPill: document.getElementById('feedback-pill'),
     finishOverlay: document.getElementById('finish-overlay'),
+    btnPhasePicker: document.getElementById('btn-phase-picker'),
+    phaseLabel: document.getElementById('phase-label'),
+    trayPipes: document.getElementById('tray-pipes'),
+    stepCheckToast: document.getElementById('step-check-toast'),
+    phaseModal: document.getElementById('phase-modal'),
+    phaseList: document.getElementById('phase-list'),
+    btnPhaseCancel: document.getElementById('btn-phase-cancel'),
+    finishTitle: document.getElementById('finish-title'),
+    finishText: document.getElementById('finish-text'),
+    btnNextPhase: document.getElementById('btn-next-phase'),
     btnReplay: document.getElementById('btn-replay'),
     btnMenu: document.getElementById('btn-menu')
   };
@@ -88,15 +149,21 @@
     }, 2400);
   }
 
-  function setProgress(percent) {
+  function getCurrentPhase() {
+    return PHASES[state.phaseIndex];
+  }
+
+  function setProgress(percent, isDone) {
     const clamped = Math.max(0, Math.min(100, Math.round(percent)));
     el.progressFill.style.width = clamped + '%';
+    el.progressFill.classList.toggle('is-complete', Boolean(isDone));
     el.progressText.textContent = clamped + '%';
   }
 
   function updateHUD() {
     const current = STEPS[state.stepIndex];
-    el.stepBadge.textContent = `Etapa ${state.stepIndex + 1} de ${STEPS.length}`;
+    el.phaseLabel.textContent = `Fase ${state.phaseIndex + 1}/${PHASES.length}`;
+    el.stepBadge.textContent = `Etapa ${state.stepIndex + 1}/${STEPS.length}`;
     el.stepTitle.textContent = current.title;
 
     el.toolButtons.forEach((btn, idx) => {
@@ -176,7 +243,16 @@
   }
 
   function completeStep() {
-    setProgress(100);
+    if (state.isTransitioning) return;
+    state.isTransitioning = true;
+    state.isTurningValve = false;
+    state.isSawing = false;
+    state.isTaping = false;
+    el.toolCursor.classList.add('hidden');
+
+    setProgress(100, true);
+    el.stepCheckToast.classList.remove('hidden');
+
     const id = STEPS[state.stepIndex].id;
 
     if (id === 'valve-close') {
@@ -190,7 +266,7 @@
     } else if (id === 'tape') {
       el.tapeLeft.style.height = '100%';
       el.tapeRight.style.height = '100%';
-      showFeedback('Pontas vedadas! Hora de encaixar o cano novo.');
+      showFeedback('Pontas vedadas! Escolha o cano certo.');
     } else if (id === 'pipe-new') {
       el.fixedPipe.classList.remove('hidden');
       showFeedback('Cano encaixado! Abra o registro para testar.');
@@ -198,29 +274,156 @@
       el.valveStatus.textContent = 'ÁGUA ABERTA';
       el.valveStatus.classList.remove('is-closed');
       el.pipeStage.classList.add('is-flowing');
-      finishGame();
-      return;
     }
 
-    state.stepIndex += 1;
-    state.valveProgress = 0;
-    state.isTurningValve = false;
-    state.isSawing = false;
-    state.isTaping = false;
-    el.toolCursor.classList.add('hidden');
-    updateHUD();
-    setProgress(0);
+    setTimeout(() => {
+      el.stepCheckToast.classList.add('hidden');
+
+      if (id === 'valve-open') {
+        state.isTransitioning = false;
+        finishPhase();
+        return;
+      }
+
+      state.stepIndex += 1;
+      state.valveProgress = 0;
+      state.isTransitioning = false;
+      updateHUD();
+      setProgress(0, false);
+    }, STEP_TRANSITION_MS);
   }
 
-  function finishGame() {
+  function finishPhase() {
     state.finished = true;
     el.valveWheel.classList.remove('is-pulsing');
-    setTimeout(() => {
-      el.finishOverlay.classList.remove('hidden');
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({ type: 'JOGO_FINALIZADO', payload: { jogo: 'encanador' } }, '*');
-      }
-    }, 900);
+    const isLast = state.phaseIndex >= PHASES.length - 1;
+    const phase = getCurrentPhase();
+
+    el.finishTitle.textContent = isLast
+      ? 'Todas as 4 Fases Concluídas!'
+      : `Fase ${state.phaseIndex + 1} Concluída!`;
+
+    el.finishText.textContent = isLast
+      ? 'A turma resolveu todos os vazamentos da escola.'
+      : `O cano de "${phase.name}" está novo. Chame o próximo aluno para a Fase ${state.phaseIndex + 2}!`;
+
+    el.btnNextPhase.classList.toggle('hidden', isLast);
+    el.btnMenu.classList.toggle('hidden', !isLast);
+    el.finishOverlay.classList.remove('hidden');
+
+    if (isLast && window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'JOGO_FINALIZADO', payload: { jogo: 'encanador' } }, '*');
+    }
+  }
+
+  function renderTrayPipes() {
+    el.trayPipes.innerHTML = '';
+    const options = getCurrentPhase().pipeOptions;
+
+    options.forEach((opt) => {
+      const pipe = document.createElement('div');
+      pipe.className = 'draggable-pipe ' + opt.cls;
+      pipe.dataset.type = opt.type;
+      pipe.setAttribute('role', 'button');
+      pipe.innerHTML = `
+        <div class="pipe-collar collar-l"></div>
+        <div class="pipe-shine"></div>
+        <div class="pipe-collar collar-r"></div>
+      `;
+
+      pipe.addEventListener('pointerdown', (e) => {
+        if (state.isTransitioning || STEPS[state.stepIndex].id !== 'pipe-new') return;
+        state.activeDragEl = pipe;
+        pipe.setPointerCapture(e.pointerId);
+        pipe.classList.add('is-dragging');
+        moveDraggedPipe(pipe, e.clientX, e.clientY);
+      });
+
+      pipe.addEventListener('pointermove', (e) => {
+        if (state.activeDragEl !== pipe) return;
+        moveDraggedPipe(pipe, e.clientX, e.clientY);
+      });
+
+      const handleDrop = (e) => {
+        if (state.activeDragEl !== pipe) return;
+        state.activeDragEl = null;
+        pipe.classList.remove('is-dragging');
+        pipe.style.left = '';
+        pipe.style.top = '';
+
+        const slotRect = el.pipeSlot.getBoundingClientRect();
+        const cx = slotRect.left + slotRect.width / 2;
+        const cy = slotRect.top + slotRect.height / 2;
+
+        if (Math.hypot(e.clientX - cx, e.clientY - cy) < 120) {
+          if (pipe.dataset.type === 'correct') {
+            completeStep();
+          } else {
+            showFeedback('Esse cano não encaixa nesse vão! Tente outra peça.');
+          }
+        } else {
+          showFeedback('Solte o cano bem no espaço tracejado!');
+        }
+      };
+
+      pipe.addEventListener('pointerup', handleDrop);
+      pipe.addEventListener('pointercancel', handleDrop);
+      el.trayPipes.appendChild(pipe);
+    });
+  }
+
+  function moveDraggedPipe(pipeEl, clientX, clientY) {
+    pipeEl.style.left = (clientX - pipeEl.offsetWidth / 2) + 'px';
+    pipeEl.style.top = (clientY - pipeEl.offsetHeight / 2) + 'px';
+  }
+
+  function loadPhase(index) {
+    state.phaseIndex = index;
+    state.stepIndex = 0;
+    state.isTransitioning = false;
+    state.finished = false;
+    state.isLeaking = true;
+    state.valveAngle = 0;
+    state.valveProgress = 0;
+    state.sawProgress = 0;
+    state.tapeLeft = 0;
+    state.tapeRight = 0;
+    state.particles = [];
+
+    const phase = getCurrentPhase();
+    el.pipeStage.classList.toggle('valve-right', phase.valveSide === 'right');
+    el.pipeStage.classList.remove('is-flowing');
+    el.valveWheel.querySelector('svg').style.transform = 'rotate(0deg)';
+    el.valveStatus.textContent = 'ÁGUA ABERTA';
+    el.valveStatus.classList.remove('is-closed');
+    el.brokenPipe.classList.remove('is-removed');
+    el.fixedPipe.classList.add('hidden');
+    el.tapeLeft.style.height = '0%';
+    el.tapeRight.style.height = '0%';
+    el.finishOverlay.classList.add('hidden');
+    el.stepCheckToast.classList.add('hidden');
+
+    renderTrayPipes();
+    updateHUD();
+    setProgress(0, false);
+  }
+
+  function renderPhaseList() {
+    el.phaseList.innerHTML = '';
+    PHASES.forEach((phase, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'phase-option' + (idx === state.phaseIndex ? ' is-current' : '');
+      btn.innerHTML = `
+        <span>Fase ${idx + 1} — ${phase.name}</span>
+        <span>${phase.pipeOptions.length} peça(s)</span>
+      `;
+      btn.addEventListener('click', () => {
+        el.phaseModal.classList.add('hidden');
+        loadPhase(idx);
+      });
+      el.phaseList.appendChild(btn);
+    });
   }
 
   // --- ETAPAS 1 e 5: Girar o Registro ---
@@ -240,6 +443,7 @@
   });
 
   el.valveWheel.addEventListener('pointermove', (e) => {
+    if (state.isTransitioning) return;
     if (!state.isTurningValve) return;
     const angle = getPointerAngle(el.valveWheel, e.clientX, e.clientY);
     let delta = angle - state.lastValvePointerAngle;
@@ -251,8 +455,8 @@
     if (absDelta > 0.5 && absDelta < 45) {
       state.valveAngle += delta;
       el.valveWheel.querySelector('svg').style.transform = `rotate(${state.valveAngle}deg)`;
-      state.valveProgress += absDelta / 3.6; // ~360 graus completos
-      setProgress(state.valveProgress);
+      state.valveProgress += absDelta / (3.6 * getCurrentPhase().valveTurns);
+      setProgress(state.valveProgress, false);
       if (state.valveProgress >= 100) {
         completeStep();
       }
@@ -279,6 +483,7 @@
   });
 
   el.pipeStage.addEventListener('pointermove', (e) => {
+    if (state.isTransitioning) return;
     if (state.finished) return;
     const id = STEPS[state.stepIndex].id;
     const stageRect = el.pipeStage.getBoundingClientRect();
@@ -295,8 +500,8 @@
         const dy = Math.abs(e.clientY - state.lastSawY);
         state.lastSawY = e.clientY;
         if (dy > 2) {
-          state.sawProgress += dy * 0.14;
-          setProgress(state.sawProgress);
+          state.sawProgress += dy * getCurrentPhase().sawRate;
+          setProgress(state.sawProgress, false);
 
           el.toolCursor.style.left = (e.clientX - stageRect.left) + 'px';
           el.toolCursor.style.top = (e.clientY - stageRect.top) + 'px';
@@ -322,6 +527,7 @@
   });
 
   function handleTaping(clientX, clientY) {
+    if (state.isTransitioning) return;
     const stageRect = el.pipeStage.getBoundingClientRect();
     el.toolCursor.style.left = (clientX - stageRect.left) + 'px';
     el.toolCursor.style.top = (clientY - stageRect.top) + 'px';
@@ -333,7 +539,7 @@
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;
       if (Math.hypot(clientX - cx, clientY - cy) < 62) {
-        state[key] = Math.min(100, state[key] + 8);
+        state[key] = Math.min(100, state[key] + getCurrentPhase().tapeRate);
         fillEl.style.height = state[key] + '%';
         if (state[key] >= 100) {
           threadEl.classList.remove('is-highlight');
@@ -345,7 +551,7 @@
     checkThread(el.threadRight, 'tapeRight', el.tapeRight);
 
     const totalPct = (state.tapeLeft + state.tapeRight) / 2;
-    setProgress(totalPct);
+    setProgress(totalPct, false);
 
     if (state.tapeLeft >= 100 && state.tapeRight >= 100) {
       completeStep();
@@ -360,48 +566,6 @@
   el.pipeStage.addEventListener('pointerup', stopStageAction);
   el.pipeStage.addEventListener('pointercancel', stopStageAction);
 
-  // --- ETAPA 4: Arrastar e Encaixar o Cano Novo ---
-  el.draggablePipe.addEventListener('pointerdown', (e) => {
-    if (STEPS[state.stepIndex].id !== 'pipe-new') return;
-    state.isDraggingPipe = true;
-    el.draggablePipe.setPointerCapture(e.pointerId);
-    el.draggablePipe.classList.add('is-dragging');
-    moveDraggablePipe(e.clientX, e.clientY);
-  });
-
-  function moveDraggablePipe(clientX, clientY) {
-    const w = el.draggablePipe.offsetWidth;
-    const h = el.draggablePipe.offsetHeight;
-    el.draggablePipe.style.left = (clientX - w / 2) + 'px';
-    el.draggablePipe.style.top = (clientY - h / 2) + 'px';
-  }
-
-  el.draggablePipe.addEventListener('pointermove', (e) => {
-    if (!state.isDraggingPipe) return;
-    moveDraggablePipe(e.clientX, e.clientY);
-  });
-
-  function dropDraggablePipe(e) {
-    if (!state.isDraggingPipe) return;
-    state.isDraggingPipe = false;
-    el.draggablePipe.classList.remove('is-dragging');
-    el.draggablePipe.style.left = '';
-    el.draggablePipe.style.top = '';
-
-    const slotRect = el.pipeSlot.getBoundingClientRect();
-    const cx = slotRect.left + slotRect.width / 2;
-    const cy = slotRect.top + slotRect.height / 2;
-
-    if (Math.hypot(e.clientX - cx, e.clientY - cy) < 120) {
-      completeStep();
-    } else {
-      showFeedback('Solte o cano novo bem no espaço tracejado!');
-    }
-  }
-
-  el.draggablePipe.addEventListener('pointerup', dropDraggablePipe);
-  el.draggablePipe.addEventListener('pointercancel', dropDraggablePipe);
-
   // Ferramentas fora de ordem
   el.toolButtons.forEach((btn, idx) => {
     btn.addEventListener('click', () => {
@@ -414,8 +578,18 @@
     });
   });
 
-  // Botões finais
-  el.btnReplay.addEventListener('click', () => window.location.reload());
+  // Modal de fases e botões finais
+  el.btnPhasePicker.addEventListener('click', () => {
+    renderPhaseList();
+    el.phaseModal.classList.remove('hidden');
+  });
+  el.btnPhaseCancel.addEventListener('click', () => el.phaseModal.classList.add('hidden'));
+  el.phaseModal.addEventListener('click', (e) => {
+    if (e.target === el.phaseModal) el.phaseModal.classList.add('hidden');
+  });
+
+  el.btnReplay.addEventListener('click', () => loadPhase(state.phaseIndex));
+  el.btnNextPhase.addEventListener('click', () => loadPhase(state.phaseIndex + 1));
   el.btnMenu.addEventListener('click', () => {
     if (window.parent && window.parent !== window) {
       window.parent.postMessage({ type: 'SOLICITAR_VOLTAR' }, '*');
@@ -424,8 +598,7 @@
 
   // Inicialização
   resizeCanvas();
-  updateHUD();
-  setProgress(0);
+  loadPhase(0);
   animateFx();
   window.addEventListener('resize', resizeCanvas);
 })();
